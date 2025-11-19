@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Criptográfico ElGamal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        
+        .content { padding: 30px; }
+        
+        .section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .badge {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+        
+        .btn-success {
+            background: #28a745;
+        }
+        
+        .btn-success:hover:not(:disabled) {
+            background: #218838;
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        @media (max-width: 768px) {
+            .row { grid-template-columns: 1fr; }
+        }
+        
+        .info-box {
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        
+        .info-box.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .info-box.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .info-box.warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        .log {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 4px 0;
+        }
+        
+        .log-entry .time {
+            color: #858585;
+            margin-right: 8px;
+        }
+        
+        .log-entry.error { color: #f48771; }
+        .log-entry.success { color: #89d185; }
+        .log-entry.info { color: #6cb6ff; }
+        
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .stat-card .label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-card .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 5px;
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Sistema Criptográfico ElGamal</h1>
+            <p>Cifrado de clave pública basado en el problema del logaritmo discreto</p>
+        </div>
+        
+        <div class="content">
+            <!-- Paso 1: Parámetros del Sistema -->
+            <div class="section">
+                <h3><span class="badge">Paso 1</span> Parámetros del Sistema</h3>
+                
+                <div class="input-group">
+                    <label>Tamaño del primo (bits):</label>
+                    <input type="number" id="bits" value="256" min="128" max="512" step="64">
+                    <p class="help-text">Mayor tamaño = más seguridad pero más lento. Recomendado: 256 bits</p>
+                </div>
+                
+                <div class="btn-group">
+                    <button id="genParams">🎲 Generar Parámetros (p, g)</button>
+                </div>
+                
+                <div class="stats" id="statsParams" style="display: none;">
+                    <div class="stat-card">
+                        <div class="label">Primo p (bits)</div>
+                        <div class="value" id="statBits">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Generador g</div>
+                        <div class="value" id="statGen">-</div>
+                    </div>
+                </div>
+                
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>p (primo seguro):</label>
+                    <input type="text" id="pval" readonly>
+                </div>
+                
+                <div class="input-group">
+                    <label>g (generador):</label>
+                    <input type="text" id="gval" readonly>
+                </div>
+            </div>
+            
+            <!-- Paso 2: Generación de Claves -->
+            <div class="section">
+                <h3><span class="badge">Paso 2</span> Generación de Claves</h3>
+                
+                <div class="btn-group">
+                    <button id="genKeys">🔑 Generar Par de Claves</button>
+                </div>
+                
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>Clave Privada (a) - ¡MANTENER EN SECRETO!</label>
+                    <input type="text" id="aval" readonly>
+                </div>
+                
+                <div class="input-group">
+                    <label>Clave Pública (β = g^a mod p):</label>
+                    <input type="text" id="beta" readonly>
+                </div>
+            </div>
+            
+            <!-- Paso 3: Preparar Mensaje -->
+            <div class="section">
+                <h3><span class="badge">Paso 3</span> Preparar Mensaje</h3>
+                
+                <div class="row">
+                    <div>
+                        <div class="input-group">
+                            <label>📝 Opción A: Texto Plano</label>
+                            <textarea id="textMessage" placeholder="Escribe tu mensaje aquí (ej: HOLA MUNDO)"></textarea>
+                            <button class="btn-secondary" id="convertText">Convertir a Número</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="input-group">
+                            <label>🔢 Opción B: Número Directo</label>
+                            <input type="text" id="numericMessage" placeholder="Introduce un número">
+                            <p class="help-text">El número debe ser menor que p</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="messageInfo"></div>
+            </div>
+            
+            <!-- Paso 4: Cifrar -->
+            <div class="section">
+                <h3><span class="badge">Paso 4</span> Cifrado</h3>
+                
+                <button class="btn-success" id="encryptBtn">🔒 Cifrar Mensaje</button>
+                
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>Texto Cifrado - y₁ (componente efímero):</label>
+                    <input type="text" id="y1" readonly>
+                </div>
+                
+                <div class="input-group">
+                    <label>Texto Cifrado - y₂ (mensaje enmascarado):</label>
+                    <input type="text" id="y2" readonly>
+                </div>
+            </div>
+            
+            <!-- Paso 5: Descifrar -->
+            <div class="section">
+                <h3><span class="badge">Paso 5</span> Descifrado</h3>
+                
+                <div class="btn-group">
+                    <button class="btn-success" id="decryptBtn">🔓 Descifrar a Número</button>
+                    <button class="btn-success" id="decryptTextBtn">🔓 Descifrar a Texto</button>
+                </div>
+                
+                <div class="input-group" style="margin-top: 15px;">
+                    <label>Mensaje Descifrado (número):</label>
+                    <input type="text" id="decrypted" readonly>
+                </div>
+                
+                <div class="input-group">
+                    <label>Mensaje Descifrado (texto):</label>
+                    <input type="text" id="decryptedText" readonly>
+                </div>
+            </div>
+            
+            <!-- Log de Operaciones -->
+            <div class="section">
+                <h3>📋 Registro de Operaciones</h3>
+                <div id="log" class="log"></div>
+                <button class="btn-secondary" id="clearLog" style="margin-top: 10px;">Limpiar Registro</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== UTILIDADES ====================
+        
+        const log = (message, type = 'info') => {
+            const logEl = document.getElementById('log');
+            const time = new Date().toLocaleTimeString('es-ES');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `<span class="time">[${time}]</span>${message}`;
+            logEl.insertBefore(entry, logEl.firstChild);
+        };
+        
+        const toBI = (str) => {
+            try {
+                const trimmed = str.toString().trim();
+                if (!trimmed) return null;
+                return BigInt(trimmed);
+            } catch (e) {
+                return null;
+            }
+        };
+        
+        const showInfo = (message, type = 'success') => {
+            const infoDiv = document.getElementById('messageInfo');
+            infoDiv.innerHTML = `<div class="info-box ${type}">${message}</div>`;
+            setTimeout(() => infoDiv.innerHTML = '', 5000);
+        };
+        
+        // ==================== CONVERSIÓN TEXTO ↔ NÚMERO ====================
+        
+        function textToNumber(text) {
+            if (!text) return 0n;
+            let numStr = '';
+            for (let i = 0; i < text.length; i++) {
+                const code = text.charCodeAt(i);
+                numStr += code.toString().padStart(3, '0');
+            }
+            return BigInt(numStr || '0');
+        }
+        
+        function numberToText(number) {
+            const numStr = number.toString();
+            let text = '';
+            for (let i = 0; i < numStr.length; i += 3) {
+                const chunk = numStr.substring(i, i + 3);
+                const code = parseInt(chunk, 10);
+                if (code >= 32 && code <= 126) {
+                    text += String.fromCharCode(code);
+                } else {
+                    text += '?';
+                }
+            }
+            return text;
+        }
+        
+        // ==================== OPERACIONES MODULARES ====================
+        
+        function modPow(base, exp, mod) {
+            if (mod === 1n) return 0n;
+            base = ((base % mod) + mod) % mod;
+            let result = 1n;
+            while (exp > 0n) {
+                if (exp & 1n) result = (result * base) % mod;
+                base = (base * base) % mod;
+                exp >>= 1n;
+            }
+            return result;
+        }
+        
+        function extendedGCD(a, b) {
+            if (b === 0n) return { gcd: a, x: 1n, y: 0n };
+            const { gcd, x: x1, y: y1 } = extendedGCD(b, a % b);
+            return { gcd, x: y1, y: x1 - (a / b) * y1 };
+        }
+        
+        function modInverse(a, m) {
+            a = ((a % m) + m) % m;
+            const { gcd, x } = extendedGCD(a, m);
+            if (gcd !== 1n) return null;
+            return ((x % m) + m) % m;
+        }
+        
+        function gcd(a, b) {
+            while (b !== 0n) [a, b] = [b, a % b];
+            return a;
+        }
+        
+        // ==================== GENERACIÓN DE NÚMEROS ALEATORIOS ====================
+        
+        function randomBigInt(bits) {
+            const bytes = Math.ceil(bits / 8);
+            const arr = new Uint8Array(bytes);
+            crypto.getRandomValues(arr);
+            
+            let result = 0n;
+            for (let byte of arr) {
+                result = (result << 8n) | BigInt(byte);
+            }
+            
+            const extraBits = bytes * 8 - bits;
+            if (extraBits > 0) result >>= BigInt(extraBits);
+            
+            result |= (1n << BigInt(bits - 1));
+            return result;
+        }
+        
+        function randomRange(min, max) {
+            const range = max - min;
+            const bits = range.toString(2).length;
+            let result;
+            do {
+                result = randomBigInt(bits);
+            } while (result >= range);
+            return min + result;
+        }
+        
+        // ==================== TEST DE PRIMALIDAD ====================
+        
+        function isProbablePrime(n, rounds = 20) {
+            if (n < 2n) return false;
+            if (n === 2n || n === 3n) return true;
+            if (n % 2n === 0n) return false;
+            
+            let d = n - 1n;
+            let s = 0n;
+            while ((d & 1n) === 0n) {
+                d >>= 1n;
+                s++;
+            }
+            
+            const smallPrimes = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+            
+            for (let i = 0; i < rounds; i++) {
+                const a = (i < smallPrimes.length && smallPrimes[i] < n - 1n) 
+                    ? smallPrimes[i] 
+                    : randomRange(2n, n - 1n);
+                
+                let x = modPow(a, d, n);
+                
+                if (x === 1n || x === n - 1n) continue;
+                
+                let continueOuter = false;
+                for (let r = 0n; r < s - 1n; r++) {
+                    x = (x * x) % n;
+                    if (x === n - 1n) {
+                        continueOuter = true;
+                        break;
+                    }
+                }
+                
+                if (!continueOuter) return false;
+            }
+            
+            return true;
+        }
+        
+        // ==================== GENERACIÓN DE PRIMO SEGURO ====================
+        
+        async function generateSafePrime(bits, maxAttempts = 1000) {
+            log(`Iniciando generación de primo seguro de ${bits} bits...`, 'info');
+            
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                if (attempt % 100 === 0) {
+                    log(`Intento ${attempt}/${maxAttempts}...`, 'info');
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+                
+                let q = randomBigInt(bits - 1);
+                q |= 1n;
+                
+                if (isProbablePrime(q, 15)) {
+                    const p = 2n * q + 1n;
+                    if (isProbablePrime(p, 20)) {
+                        log(`✅ Primo seguro encontrado en intento ${attempt}`, 'success');
+                        return { p, q };
+                    }
+                }
+            }
+            
+            throw new Error('No se pudo generar primo seguro en el límite de intentos');
+        }
+        
+        // ==================== BUSCAR GENERADOR ====================
+        
+        function findGenerator(p, q) {
+            log('Buscando generador apropiado...', 'info');
+            
+            for (let attempt = 0; attempt < 100; attempt++) {
+                const g = randomRange(2n, p - 1n);
+                
+                if (modPow(g, 2n, p) !== 1n && modPow(g, q, p) !== 1n) {
+                    log(`✅ Generador encontrado: g = ${g}`, 'success');
+                    return g;
+                }
+            }
+            
+            log('⚠️ Usando generador por defecto g = 2', 'warning');
+            return 2n;
+        }
+        
+        // ==================== ELGAMAL ====================
+        
+        function elgamalEncrypt(message, g, beta, p) {
+            const pMinus1 = p - 1n;
+            let k;
+            
+            do {
+                k = randomRange(2n, pMinus1);
+            } while (gcd(k, pMinus1) !== 1n);
+            
+            const y1 = modPow(g, k, p);
+            const sharedSecret = modPow(beta, k, p);
+            const y2 = (message * sharedSecret) % p;
+            
+            log(`Cifrado con clave efímera k (valor aleatorio seguro)`, 'success');
+            return { y1, y2 };
+        }
+        
+        function elgamalDecrypt(y1, y2, a, p) {
+            const sharedSecret = modPow(y1, a, p);
+            const secretInv = modInverse(sharedSecret, p);
+            
+            if (secretInv === null) {
+                throw new Error('Error: No se pudo calcular el inverso modular');
+            }
+            
+            return (y2 * secretInv) % p;
+        }
+        
+        // ==================== EVENTOS UI ====================
+        
+        let currentParams = null;
+        
+        document.getElementById('genParams').addEventListener('click', async function() {
+            const bits = parseInt(document.getElementById('bits').value) || 256;
+            
+            if (bits < 128 || bits > 512) {
+                showInfo('❌ El tamaño debe estar entre 128 y 512 bits', 'error');
+                return;
+            }
+            
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Generando parámetros...';
+            
+            try {
+                const { p, q } = await generateSafePrime(bits);
+                const g = findGenerator(p, q);
+                
+                currentParams = { p, g, q };
+                
+                document.getElementById('pval').value = p.toString();
+                document.getElementById('gval').value = g.toString();
+                
+                document.getElementById('statsParams').style.display = 'grid';
+                document.getElementById('statBits').textContent = bits;
+                document.getElementById('statGen').textContent = g.toString().substring(0, 10) + '...';
+                
+                showInfo('✅ Parámetros generados correctamente');
+                log(`Parámetros del sistema: p=${bits} bits, g=${g}`, 'success');
+                
+            } catch (error) {
+                showInfo('❌ Error: ' + error.message, 'error');
+                log('Error: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🎲 Generar Parámetros (p, g)';
+            }
+        });
+        
+        document.getElementById('genKeys').addEventListener('click', function() {
+            if (!currentParams) {
+                showInfo('❌ Primero genera los parámetros del sistema', 'error');
+                return;
+            }
+            
+            const { p, g, q } = currentParams;
+            const a = randomRange(2n, q);
+            const beta = modPow(g, a, p);
+            
+            document.getElementById('aval').value = a.toString();
+            document.getElementById('beta').value = beta.toString();
+            
+            showInfo('✅ Par de claves generado correctamente');
+            log(`Claves generadas: a (privada), β (pública)`, 'success');
+        });
+        
+        document.getElementById('convertText').addEventListener('click', function() {
+            const text = document.getElementById('textMessage').value.trim();
+            
+            if (!text) {
+                showInfo('❌ Introduce algún texto primero', 'error');
+                return;
+            }
+            
+            if (!currentParams) {
+                showInfo('❌ Primero genera los parámetros del sistema', 'error');
+                return;
+            }
+            
+            const numeric = textToNumber(text);
+            
+            if (numeric >= currentParams.p) {
+                showInfo(`❌ El texto es demasiado largo. Máximo ${Math.floor((currentParams.p.toString().length - 1) / 3)} caracteres`, 'error');
+                return;
+            }
+            
+            document.getElementById('numericMessage').value = numeric.toString();
+            showInfo(`✅ Texto "${text}" convertido a número: ${numeric}`);
+            log(`Conversión: "${text}" → ${numeric}`, 'info');
+        });
+        
+        document.getElementById('encryptBtn').addEventListener('click', function() {
+            const p = toBI(document.getElementById('pval').value);
+            const g = toBI(document.getElementById('gval').value);
+            const beta = toBI(document.getElementById('beta').value);
+            const m = toBI(document.getElementById('numericMessage').value);
+            
+            if (!p || !g || !beta) {
+                showInfo('❌ Genera primero los parámetros y las claves', 'error');
+                return;
+            }
+            
+            if (!m) {
+                showInfo('❌ Introduce un mensaje válido (texto o número)', 'error');
+                return;
+            }
+            
+            if (m >= p) {
+                showInfo('❌ El mensaje debe ser menor que p', 'error');
+                return;
+            }
+            
+            try {
+                const { y1, y2 } = elgamalEncrypt(m, g, beta, p);
+                
+                document.getElementById('y1').value = y1.toString();
+                document.getElementById('y2').value = y2.toString();
+                
+                showInfo('✅ Mensaje cifrado exitosamente');
+                log(`Cifrado completo: m=${m} → (y₁, y₂)`, 'success');
+                
+            } catch (error) {
+                showInfo('❌ Error al cifrar: ' + error.message, 'error');
+                log('Error en cifrado: ' + error.message, 'error');
+            }
+        });
+        
+        document.getElementById('decryptBtn').addEventListener('click', function() {
+            const p = toBI(document.getElementById('pval').value);
+            const a = toBI(document.getElementById('aval').value);
+            const y1 = toBI(document.getElementById('y1').value);
+            const y2 = toBI(document.getElementById('y2').value);
+            
+            if (!p || !a || !y1 || !y2) {
+                showInfo('❌ Faltan datos para descifrar', 'error');
+                return;
+            }
+            
+            try {
+                const m = elgamalDecrypt(y1, y2, a, p);
+                document.getElementById('decrypted').value = m.toString();
+                document.getElementById('decryptedText').value = '';
+                
+                showInfo('✅ Mensaje descifrado a número');
+                log(`Descifrado: (y₁, y₂) → m=${m}`, 'success');
+                
+            } catch (error) {
+                showInfo('❌ Error al descifrar: ' + error.message, 'error');
+                log('Error en descifrado: ' + error.message, 'error');
+            }
+        });
+        
+        document.getElementById('decryptTextBtn').addEventListener('click', function() {
+            const p = toBI(document.getElementById('pval').value);
+            const a = toBI(document.getElementById('aval').value);
+            const y1 = toBI(document.getElementById('y1').value);
+            const y2 = toBI(document.getElementById('y2').value);
+            
+            if (!p || !a || !y1 || !y2) {
+                showInfo('❌ Faltan datos para descifrar', 'error');
+                return;
+            }
+            
+            try {
+                const m = elgamalDecrypt(y1, y2, a, p);
+                const text = numberToText(m);
+                
+                document.getElementById('decrypted').value = m.toString();
+                document.getElementById('decryptedText').value = text;
+                
+                showInfo(`✅ Mensaje descifrado: "${text}"`);
+                log(`Descifrado a texto: "${text}" (número: ${m})`, 'success');
+                
+            } catch (error) {
+                showInfo('❌ Error al descifrar: ' + error.message, 'error');
+                log('Error en descifrado: ' + error.message, 'error');
+            }
+        });
+        
+        document.getElementById('clearLog').addEventListener('click', function() {
+            document.getElementById('log').innerHTML = '';
+            log('Registro limpiado', 'info');
+        });
+        
+        // ==================== INICIALIZACIÓN ====================
+        
+        log('🔐 Sistema ElGamal iniciado correctamente', 'success');
+        log('📝 Instrucciones: 1) Genera parámetros, 2) Genera claves, 3) Cifra mensaje', 'info');
+        
+    </script>
+</body>
+</html>
